@@ -1,0 +1,24 @@
+sedaFast:
+  apiUrl: "https://fast-api.testnet.seda.xyz"
+  # Set SEDA_FAST_API_KEY env var or put key here
+  apiKey: ""
+
+oracleProgram:
+  execProgramId: "b5ace2e5ad3bd8014b15310cb6f6d969c4af25aa527d8051209f139b191121de"
+  tallyProgramId: "b5ace2e5ad3bd8014b15310cb6f6d969c4af25aa527d8051209f139b191121de"
+  execInputs:
+    pyth_id: "0xeaa020c61cc479712813461ce153894a96a6c00b21ed0cfc2798d1f9a9e9c94a"
+    exponent: 8
+
+feeds:
+  - symbol: "USDC/USD"
+    rawId: "0xeaa020c61cc479712813461ce153894a96a6c00b21ed0cfc2798d1f9a9e9c94a"
+    expo: -8
+
+evm:
+  rpcUrl: "https://rpc.sepolia.org"
+  chainId: 11155111
+  fastAdapterAddress: "0x..."
+
+updateIntervalMs: 10000
+maxGasPriceGwei: 50

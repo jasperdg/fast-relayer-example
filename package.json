@@ -1,0 +1,19 @@
+{
+  "name": "seda-fast-relayer",
+  "version": "0.1.0",
+  "description": "Relayer for pushing SEDA FAST oracle data on-chain to FastAdapter",
+  "type": "module",
+  "scripts": {
+    "start": "tsx src/index.ts",
+    "dry-run": "DRY_RUN=true tsx src/index.ts"
+  },
+  "dependencies": {
+    "ethers": "^6.15.0",
+    "yaml": "^2.7.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.17.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.7.0"
+  }
+}
