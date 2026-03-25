@@ -44,6 +44,34 @@ SEDA FAST API (/execute)
 
 The FastAdapter verifies the SEDA FAST signature by computing `SedaDataTypes.deriveResultId(result)` and checking it against the signature via FastProver. The relayer is a pure transport layer — it doesn't sign anything.
 
+## Example: USDC/USD Price Feed
+
+The following Oracle Program fetches a USDC/USD price from Pyth via SEDA FAST:
+
+```yaml
+oracleProgram:
+  execProgramId: "b5ace2e5ad3bd8014b15310cb6f6d969c4af25aa527d8051209f139b191121de"
+  tallyProgramId: "b5ace2e5ad3bd8014b15310cb6f6d969c4af25aa527d8051209f139b191121de"
+  execInputs:
+    pyth_id: "0xeaa020c61cc479712813461ce153894a96a6c00b21ed0cfc2798d1f9a9e9c94a"
+    exponent: 8
+
+feeds:
+  - symbol: "USDC/USD"
+    rawId: "0xeaa020c61cc479712813461ce153894a96a6c00b21ed0cfc2798d1f9a9e9c94a"
+    expo: -8
+```
+
+Make sure to whitelist the program on the FastAdapter:
+
+```solidity
+fastAdapter.setProgramConfig(
+    0xb5ace2e5ad3bd8014b15310cb6f6d969c4af25aa527d8051209f139b191121de, // execProgramId
+    0xb5ace2e5ad3bd8014b15310cb6f6d969c4af25aa527d8051209f139b191121de, // tallyProgramId
+    true
+);
+```
+
 ## Quick Start
 
 ```bash
