@@ -1,22 +1,22 @@
 import { ethers } from "ethers";
 import type { SedaFastResponse, RelayerConfig } from "./types.js";
 
-/** ABI type for PriceUpdateBatch (with feedConfigs) */
-const BATCH_ABI_TYPE =
-  "tuple(tuple(bytes32 execProgramId,bytes32 tallyProgramId) programConfig,tuple(bytes32 drId,uint128 gasUsed,uint64 blockHeight,uint64 blockTimestamp,bool consensus,uint8 exitCode,string version,bytes result,bytes paybackAddress,bytes sedaPayload) result,tuple(bytes32 rawId,int32 expo)[] feedConfigs)";
+/** ABI type for SedaDataTypes.Result (payload.data is now just the Result, no batch wrapper) */
+const RESULT_ABI_TYPE =
+  "tuple(bytes32 drId,uint128 gasUsed,uint64 blockHeight,uint64 blockTimestamp,bool consensus,uint8 exitCode,string version,bytes result,bytes paybackAddress,bytes sedaPayload)";
 
 const SIGNED_PAYLOAD_ABI_TYPE = "tuple(bytes data, bytes signature)";
 
 /**
  * Encodes a SEDA FAST API response into a SignedPayload for FastAdapter.updatePriceFeeds().
  *
- * - Keeps result.result as raw bytes (preserves deriveResultId hash)
- * - Passes SEDA FAST signature directly (no re-signing)
- * - Normalizes signature v-value from 0/1 to 27/28 for OpenZeppelin ECDSA
+ * The payload is now just: SignedPayload { data: ABI-encoded Result, signature: SEDA FAST signature }
+ * No more PriceUpdateBatch wrapper — programConfig and feedConfigs are stored on-chain via drId registry.
+ * The signed result.drId ties the data to the registered feed configuration.
  */
 export function encodeSignedPayload(
   response: SedaFastResponse,
-  config: RelayerConfig,
+  _config: RelayerConfig,
 ): string {
   const dr = response.data.dataResult;
 
@@ -33,24 +33,10 @@ export function encodeSignedPayload(
     sedaPayload: dr.sedaPayload ? ensureHexPrefix(dr.sedaPayload) : "0x",
   };
 
-  const batch = {
-    programConfig: {
-      execProgramId: ensureHexPrefix(config.oracleProgram.execProgramId),
-      tallyProgramId: ensureHexPrefix(
-        config.oracleProgram.tallyProgramId || config.oracleProgram.execProgramId,
-      ),
-    },
-    result,
-    feedConfigs: config.feeds.map((f) => ({
-      rawId: f.rawId,
-      expo: f.expo,
-    })),
-  };
-
-  // ABI-encode the batch as payload.data
+  // ABI-encode just the Result
   const data = ethers.AbiCoder.defaultAbiCoder().encode(
-    [BATCH_ABI_TYPE],
-    [batch],
+    [RESULT_ABI_TYPE],
+    [result],
   );
 
   // Normalize signature v-value: SEDA FAST uses v=0/1, OpenZeppelin needs v=27/28
