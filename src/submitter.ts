@@ -1,8 +1,9 @@
 import { ethers } from "ethers";
 import type { RelayerConfig } from "./types.js";
+import type { EncodedPayload } from "./encoder.js";
 
 const FAST_ADAPTER_ABI = [
-  "function updatePriceFeeds(bytes[] calldata updateData) external payable",
+  "function updatePriceFeeds(bytes[] calldata updateData) external",
   "function paused() external view returns (bool)",
 ];
 
@@ -22,10 +23,11 @@ export class Submitter {
     this.maxGasPriceGwei = config.maxGasPriceGwei || 50;
   }
 
-  async submit(
-    signedPayload: string,
+  async submitBatch(
+    payloads: EncodedPayload[],
   ): Promise<ethers.TransactionReceipt | null> {
-    // Check gas price
+    if (payloads.length === 0) return null;
+
     const feeData = await this.wallet.provider!.getFeeData();
     const maxGasWei = ethers.parseUnits(String(this.maxGasPriceGwei), "gwei");
     if (feeData.gasPrice && feeData.gasPrice > maxGasWei) {
@@ -35,7 +37,23 @@ export class Submitter {
       return null;
     }
 
-    const tx = await this.contract.updatePriceFeeds([signedPayload]);
+    const updateData = payloads.map((p) =>
+      ethers.AbiCoder.defaultAbiCoder().encode(
+        ["tuple(bytes data, bytes signature)"],
+        [{ data: p.data, signature: p.signature }],
+      ),
+    );
+
+    try {
+      await this.contract.updatePriceFeeds.staticCall(updateData);
+    } catch (simErr: unknown) {
+      const reason =
+        simErr instanceof Error ? simErr.message : String(simErr);
+      const short = reason.length > 300 ? reason.slice(0, 300) + "…" : reason;
+      throw new Error(`Simulation reverted: ${short}`);
+    }
+
+    const tx = await this.contract.updatePriceFeeds(updateData);
     console.log(`  tx submitted: ${tx.hash}`);
     const receipt = await tx.wait();
     return receipt;

@@ -39,6 +39,9 @@ export function loadConfig(path: string = "config.yaml"): RelayerConfig {
   if (!config.sedaFast?.apiKey) throw new Error("Missing sedaFast.apiKey (set SEDA_FAST_API_KEY env var or config)");
   if (!config.oracleProgram?.execProgramId) throw new Error("Missing oracleProgram.execProgramId");
   if (!config.feeds?.length) throw new Error("Missing feeds configuration");
+  for (const feed of config.feeds) {
+    if (!feed.execInputs) throw new Error(`Missing execInputs for feed ${feed.symbol}`);
+  }
   if (!config.evm?.rpcUrl) throw new Error("Missing evm.rpcUrl");
   if (!config.evm?.fastAdapterAddress) throw new Error("Missing evm.fastAdapterAddress");
   if (!process.env.RELAYER_PRIVATE_KEY) throw new Error("Missing RELAYER_PRIVATE_KEY env var");

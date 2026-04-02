@@ -12,17 +12,6 @@ export interface SedaResult {
   sedaPayload: string;
 }
 
-/** Mirrors FastStructs.ProgramConfig */
-export interface ProgramConfig {
-  execProgramId: string;
-  tallyProgramId: string;
-}
-
-/** Mirrors FastStructs.FeedConfig */
-export interface FeedConfig {
-  rawId: string;
-  expo: number;
-}
 
 /** SEDA FAST API response from POST /execute */
 export interface SedaFastResponse {
@@ -43,6 +32,12 @@ export interface SedaFastResponse {
   };
 }
 
+/** Per-feed configuration */
+export interface FeedConfig {
+  symbol: string;
+  execInputs: Record<string, unknown>;
+}
+
 /** Relayer configuration loaded from YAML */
 export interface RelayerConfig {
   sedaFast: {
@@ -52,13 +47,8 @@ export interface RelayerConfig {
   oracleProgram: {
     execProgramId: string;
     tallyProgramId: string;
-    execInputs: Record<string, unknown>;
   };
-  feeds: Array<{
-    symbol: string;
-    rawId: string;
-    expo: number;
-  }>;
+  feeds: FeedConfig[];
   evm: {
     rpcUrl: string;
     chainId: number;

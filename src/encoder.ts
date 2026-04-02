@@ -1,27 +1,32 @@
 import { ethers } from "ethers";
 import type { SedaFastResponse, RelayerConfig } from "./types.js";
 
-/** ABI type for SedaDataTypes.Result (payload.data is now just the Result, no batch wrapper) */
+/** ABI type for SedaDataTypes.Result */
 const RESULT_ABI_TYPE =
   "tuple(bytes32 drId,uint128 gasUsed,uint64 blockHeight,uint64 blockTimestamp,bool consensus,uint8 exitCode,string version,bytes result,bytes paybackAddress,bytes sedaPayload)";
 
-const SIGNED_PAYLOAD_ABI_TYPE = "tuple(bytes data, bytes signature)";
+/** Structured payload ready for FastAdapter.updatePriceFeeds(drId, SignedPayload) */
+export interface EncodedPayload {
+  drId: string;
+  data: string;
+  signature: string;
+}
 
 /**
- * Encodes a SEDA FAST API response into a SignedPayload for FastAdapter.updatePriceFeeds().
+ * Encodes a SEDA FAST API response into components for FastAdapter.updatePriceFeeds(drId, SignedPayload).
  *
- * The payload is now just: SignedPayload { data: ABI-encoded Result, signature: SEDA FAST signature }
- * No more PriceUpdateBatch wrapper — programConfig and feedConfigs are stored on-chain via drId registry.
- * The signed result.drId ties the data to the registered feed configuration.
+ * Returns { drId, data, signature } so the submitter can pass them as separate contract args.
  */
 export function encodeSignedPayload(
   response: SedaFastResponse,
   _config: RelayerConfig,
-): string {
+): EncodedPayload {
   const dr = response.data.dataResult;
 
+  const drId = ensureHexPrefix(dr.drId);
+
   const result = {
-    drId: ensureHexPrefix(dr.drId),
+    drId,
     gasUsed: BigInt(dr.gasUsed),
     blockHeight: BigInt(dr.blockHeight),
     blockTimestamp: BigInt(dr.blockTimestamp),
@@ -33,7 +38,7 @@ export function encodeSignedPayload(
     sedaPayload: dr.sedaPayload ? ensureHexPrefix(dr.sedaPayload) : "0x",
   };
 
-  // ABI-encode just the Result
+  // ABI-encode the Result struct
   const data = ethers.AbiCoder.defaultAbiCoder().encode(
     [RESULT_ABI_TYPE],
     [result],
@@ -47,10 +52,7 @@ export function encodeSignedPayload(
   }
   const signature = "0x" + sigBuf.toString("hex");
 
-  return ethers.AbiCoder.defaultAbiCoder().encode(
-    [SIGNED_PAYLOAD_ABI_TYPE],
-    [{ data, signature }],
-  );
+  return { drId, data, signature };
 }
 
 function ensureHexPrefix(hex: string): string {
