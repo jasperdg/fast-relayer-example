@@ -2,4 +2,3 @@ node_modules/
 dist/
 .env
 config.yaml
-program/target/
